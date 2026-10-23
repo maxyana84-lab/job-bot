@@ -18,8 +18,11 @@ exclude:
   - intern
   - student
   - director
-  - data platform
+  - head
+  - manager
   - vp
+  - data platform
+  - agent platform   # AI-agent developer roles, not DevOps
 
 # A job matches if any location string contains one of these (lowercase)…
 locations:
