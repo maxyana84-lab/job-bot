@@ -19,6 +19,8 @@ CONFIG = load_search_config(Path(__file__).parent.parent / "config" / "search.ya
         "DevSecOps Engineer",
         "Cloud Engineer - AWS",
         "Platform Engineer",
+        "Senior Platform Engineer",
+        "Site Reliability Engineer, Traffic Infrastructure",
     ],
 )
 def test_relevant_titles_match(title):
@@ -34,6 +36,10 @@ def test_relevant_titles_match(title):
         "Director, DevOps",
         "Address Verification Specialist",  # contains "sre"-like letters but not the word
         "Senior Data Platform Engineer",
+        "Agent Platform Engineer",
+        "Senior DevSecOps Manager",
+        "DevOps Engineering Manager",
+        "Head of Platform",
     ],
 )
 def test_irrelevant_titles_dont_match(title):
