@@ -72,5 +72,5 @@ def test_filter_jobs_sorts_and_filters():
 def test_config_values():
     assert CONFIG.digest_days == (0, 1, 2, 3, 4)  # Sun–Thu
     assert CONFIG.digest_time.hour == 9
-    assert len(CONFIG.companies) == 14
-    assert len({c.slug for c in CONFIG.companies}) == 14  # no duplicates
+    assert len(CONFIG.companies) == 35
+    assert len({c.slug for c in CONFIG.companies}) == 35  # no duplicates
