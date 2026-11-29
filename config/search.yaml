@@ -63,17 +63,41 @@ max_jobs_per_digest: 20
 #   lever:      jobs.lever.co/<slug>
 #   ashby:      jobs.ashbyhq.com/<slug>
 companies:
+  # Greenhouse
   - {name: Wiz, source: greenhouse, slug: wizinc}
+  - {name: Cato Networks, source: greenhouse, slug: catonetworks}
+  - {name: JFrog, source: greenhouse, slug: jfrog}
   - {name: Taboola, source: greenhouse, slug: taboola}
   - {name: Similarweb, source: greenhouse, slug: similarweb}
   - {name: Payoneer, source: greenhouse, slug: payoneer}
   - {name: Axonius, source: greenhouse, slug: axonius}
   - {name: Riskified, source: greenhouse, slug: riskified}
-  - {name: Melio, source: greenhouse, slug: melio}
   - {name: AppsFlyer, source: greenhouse, slug: appsflyer}
   - {name: Gong, source: greenhouse, slug: gongio}
   - {name: Via, source: greenhouse, slug: via}
-  - {name: Armis, source: greenhouse, slug: armissecurity}
   - {name: SentinelOne, source: greenhouse, slug: sentinellabs}
+  - {name: NICE, source: greenhouse, slug: nice}
+  - {name: Fireblocks, source: greenhouse, slug: fireblocks}
+  - {name: Transmit Security, source: greenhouse, slug: transmitsecurity}
+  - {name: Playtika, source: greenhouse, slug: playtikaltd}
   - {name: Forter, source: greenhouse, slug: forter}
   - {name: Yotpo, source: greenhouse, slug: yotpo}
+  - {name: Orca Security, source: greenhouse, slug: orcasecurity}
+  - {name: Apiiro, source: greenhouse, slug: apiiro}
+  - {name: BigID, source: greenhouse, slug: bigid}
+  - {name: Datadog, source: greenhouse, slug: datadog}
+  - {name: Nanit, source: greenhouse, slug: nanit}
+  - {name: Cymulate, source: greenhouse, slug: cymulate}
+  - {name: Salt Security, source: greenhouse, slug: saltsecurity}
+  - {name: Island, source: greenhouse, slug: island}
+  - {name: Optimove, source: greenhouse, slug: optimove}
+  # Lever
+  - {name: WalkMe, source: lever, slug: walkme}
+  - {name: Cloudinary, source: lever, slug: cloudinary}
+  - {name: Lendbuzz, source: lever, slug: lendbuzz}
+  # Ashby
+  - {name: Moon Active, source: ashby, slug: moonactive}
+  - {name: Semperis, source: ashby, slug: semperis}
+  - {name: HoneyBook, source: ashby, slug: honeybook}
+  - {name: Redis, source: ashby, slug: redis}
+  - {name: Snyk, source: ashby, slug: snyk}
