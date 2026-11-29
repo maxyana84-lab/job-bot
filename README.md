@@ -71,3 +71,52 @@ flowchart LR
 make install
 make lint test   # tests use mocked HTTP, no network needed
 ```
+
+## Deployment (AWS EC2, always on)
+
+The bot runs 24/7 on a small EC2 host in `us-east-1`, so it doesn't depend on a laptop being awake.
+
+```mermaid
+flowchart LR
+    P[push to main] --> T[CI: ruff + pytest]
+    T --> I[build image → ghcr.io]
+    I --> D[deploy job: OIDC → AWS]
+    D -->|ssm send-command| H[EC2 t3.micro]
+    H -->|docker pull sha-xxxxxxx| R[job-bot container]
+    S[(SSM Parameter Store<br/>SecureString)] --> H
+```
+
+- **Infrastructure** (`terraform/`): one `t3.micro` on Amazon Linux 2023 in the default VPC, an egress-only security group (no inbound ports, no SSH key), IMDSv2, an encrypted gp3 volume, and an instance role limited to the SSM agent and reading `/job-bot/*` parameters.
+- **Secrets**: `TELEGRAM_TOKEN` and `ALLOWED_CHAT_IDS` live in SSM Parameter Store as SecureString. They are created with the AWS CLI, not Terraform, so the token never lands in Terraform state.
+- **CI/CD**: after tests pass and the image is pushed to GHCR, the `deploy` job assumes `github-deploy-job-bot` through GitHub OIDC (no AWS keys in GitHub) and runs `/usr/local/bin/job-bot-deploy sha-<commit>` on the host via SSM Run Command. The script pulls the image, restarts the container and fails the job unless the bot logs `Application started` within 60 s.
+- **Data**: SQLite stays in the `job-data` Docker volume on the host, so redeploys keep seen jobs and applications.
+
+### First-time setup
+
+```bash
+# 1. Secrets (once)
+aws ssm put-parameter --region us-east-1 --name /job-bot/TELEGRAM_TOKEN   --type SecureString --value '<token>'
+aws ssm put-parameter --region us-east-1 --name /job-bot/ALLOWED_CHAT_IDS --type SecureString --value '<chat id>'
+
+# 2. Infrastructure
+cd terraform && terraform init && terraform apply
+
+# 3. Tell the workflow which host to deploy to
+gh variable set BOT_INSTANCE_ID --body "$(terraform output -raw instance_id)"
+```
+
+Only one copy of the bot may poll Telegram at a time: stop any local `docker compose` copy before the cloud one starts.
+
+### Operations
+
+```bash
+# Recent logs, without SSH
+aws ssm send-command --region us-east-1 --instance-ids <id> \
+  --document-name AWS-RunShellScript --parameters commands='docker logs --tail 50 job-bot'
+
+# Roll back to an earlier image
+aws ssm send-command --region us-east-1 --instance-ids <id> \
+  --document-name AWS-RunShellScript --parameters commands='/usr/local/bin/job-bot-deploy sha-<older commit>'
+```
+
+Cost: a `t3.micro` with a 30 GB gp3 volume is free-tier eligible; outside the free tier it is roughly $8–12/month including the public IPv4 address. `terraform destroy` removes everything except the two SSM parameters.

@@ -52,3 +52,40 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  deploy:
+    needs: image
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write # OIDC to AWS, no stored keys
+      contents: read
+    concurrency:
+      group: deploy-job-bot
+      cancel-in-progress: false
+    steps:
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::292960608922:role/github-deploy-job-bot
+          aws-region: us-east-1
+
+      - name: Deploy the new image over SSM
+        env:
+          INSTANCE_ID: ${{ vars.BOT_INSTANCE_ID }}
+        run: |
+          TAG="sha-${GITHUB_SHA::7}"
+          CMD_ID=$(aws ssm send-command \
+            --instance-ids "$INSTANCE_ID" \
+            --document-name AWS-RunShellScript \
+            --comment "job-bot $TAG" \
+            --parameters "commands=[\"/usr/local/bin/job-bot-deploy $TAG\"]" \
+            --query Command.CommandId --output text)
+          echo "SSM command $CMD_ID"
+          aws ssm wait command-executed --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" || true
+          read -r STATUS < <(aws ssm get-command-invocation --command-id "$CMD_ID" \
+            --instance-id "$INSTANCE_ID" --query Status --output text)
+          aws ssm get-command-invocation --command-id "$CMD_ID" --instance-id "$INSTANCE_ID" \
+            --query '[StandardOutputContent,StandardErrorContent]' --output text
+          echo "Status: $STATUS"
+          [ "$STATUS" = "Success" ]

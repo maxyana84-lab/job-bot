@@ -1,0 +1,52 @@
+#!/bin/bash
+# Bootstraps the job-bot host: Docker + a deploy script that GitHub Actions calls over SSM.
+set -euo pipefail
+
+dnf install -y docker
+systemctl enable --now docker
+
+cat > /usr/local/bin/job-bot-deploy <<'SCRIPT'
+#!/bin/bash
+# Usage: job-bot-deploy [image-tag]   (default: latest)
+set -euo pipefail
+TAG="$${1:-latest}"
+IMAGE="${image}:$${TAG}"
+
+# Secrets come from Parameter Store at deploy time; nothing is baked into the AMI or user data.
+umask 077
+param() {
+  aws ssm get-parameter --region ${region} --with-decryption \
+    --name "${ssm_prefix}/$1" --query Parameter.Value --output text
+}
+{
+  echo "TELEGRAM_TOKEN=$(param TELEGRAM_TOKEN)"
+  echo "ALLOWED_CHAT_IDS=$(param ALLOWED_CHAT_IDS)"
+} > /etc/job-bot.env
+
+docker pull "$IMAGE"
+docker rm -f job-bot 2>/dev/null || true
+docker run -d --name job-bot \
+  --restart unless-stopped \
+  --env-file /etc/job-bot.env \
+  -v job-data:/data \
+  --log-opt max-size=10m --log-opt max-file=3 \
+  --memory 400m \
+  "$IMAGE"
+
+# Health check: the bot must log "Application started" within 60 s.
+for _ in $(seq 1 30); do
+  if docker logs job-bot 2>&1 | grep -q "Application started"; then
+    echo "job-bot $TAG is up"
+    docker image prune -af --filter "until=168h" >/dev/null || true
+    exit 0
+  fi
+  if [ "$(docker inspect -f '{{.State.Running}}' job-bot)" != "true" ]; then break; fi
+  sleep 2
+done
+echo "job-bot $TAG failed to start:" >&2
+docker logs --tail 50 job-bot >&2
+exit 1
+SCRIPT
+chmod 755 /usr/local/bin/job-bot-deploy
+
+/usr/local/bin/job-bot-deploy latest
